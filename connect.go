@@ -11,7 +11,6 @@ import (
 	_ "github.com/denisenkom/go-mssqldb"
 	_ "github.com/go-sql-driver/mysql"
 	_ "github.com/jackc/pgx/v4/stdlib"
-	_ "github.com/mattn/go-sqlite3"
 	_ "github.com/sijms/go-ora/v2"
 	//_ "github.com/lib/pq"
 )
@@ -103,7 +102,8 @@ func OpenSQLConnection(DBType byte, DSN string) (db *sql.DB) {
 	var sqldriver string
 	switch DBType {
 	case SQLITE:
-		sqldriver = "sqlite3"
+		sqldriver = "sqlite"
+		DSN = sqliteDSN(DSN)
 	case MSSQL:
 		sqldriver = "sqlserver"
 	case MYSQL:
@@ -124,4 +124,35 @@ func OpenSQLConnection(DBType byte, DSN string) (db *sql.DB) {
 		log.Fatal("Opening SQL connection:", err)
 	}
 	return db
+}
+
+// sqliteDSN converts mattn/go-sqlite3 DSN options to modernc.org/sqlite ones
+func sqliteDSN(DSN string) string {
+	path, query, _ := strings.Cut(DSN, "?")
+	options, _ := url.ParseQuery(query)
+	params := url.Values{}
+	for key, values := range options {
+		name, ok := strings.CutPrefix(key, "_")
+		if !ok || name == "pragma" || name == "txlock" || name == "time_format" || name == "time_integer_format" {
+			params[key] = values
+			continue
+		}
+		switch name {
+		case "fk":
+			name = "foreign_keys"
+		case "journal":
+			name = "journal_mode"
+		case "timeout":
+			name = "busy_timeout"
+		case "sync":
+			name = "synchronous"
+		}
+		for _, v := range values {
+			params.Add("_pragma", name+"("+v+")")
+		}
+	}
+	if !params.Has("_time_format") {
+		params.Set("_time_format", "sqlite")
+	}
+	return path + "?" + params.Encode()
 }
