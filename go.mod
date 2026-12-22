@@ -7,7 +7,7 @@ require (
 	github.com/go-sql-driver/mysql v1.7.0
 	github.com/jackc/pgx/v4 v4.17.2
 	github.com/sijms/go-ora/v2 v2.5.21
-	github.com/zigdos/sqlite-go-zdl v0.1.0
+	github.com/zigdos/sqlite-go-zdl v0.1.1
 	modernc.org/sqlite v1.64.0
 )
 
